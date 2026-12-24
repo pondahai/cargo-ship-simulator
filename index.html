@@ -3029,9 +3029,14 @@ IncidentLight directLight;`);
       hullColliders(P, M, -27.2, -31.1, 0.24, [s], P + 0.4);
       const strip = (za, zb, xin) => { const n = Math.ceil((za - zb) / 0.7), d = (za - zb) / n; for (let i = 0; i < n; i++) { const z = za - d * (i + 0.5), xx = hullHB(M - 0.1, z - d / 2) - 0.06; makeBox(xx - xin, 0.1, d + 0.01, s * (xx + xin) / 2, M - 0.05, z, matChequer, { walkable: true }); } };
       strip(Mz1, -41.7, xi); strip(-41.7, Mz2, 6.75);
-      for (let i = 0; i < 7; i++) { const d = (SHIP.yRaised - 0.16 - M) / 7, ya = M + d * i, w = hullHB(ya, Mz2) - 0.15; makeBox(w - 6.7, d, 0.12, s * (w + 6.7) / 2, ya + d / 2, Mz2, matDarkSteel); }
+      { // End bulkhead cut to the hull section; plate closing the gap between the hold side and the hatch coaming
+        const top = SHIP.yRaised - 0.1, ys = Array.from({ length: 20 }, (_, i) => M - 0.05 + (top - M + 0.05) * i / 19), pts = [[6.55, top], [6.55, M - 0.05], ...ys.map(v => [hullHB(v, Mz2) - 0.1, v])].map(p => new THREE.Vector2(s * p[0], p[1]));
+        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: 0.12, bevelEnabled: false }), matPassage); m.position.z = Mz2 - 0.06; m.receiveShadow = true; shipGroup.add(m);
+        makeBox(0.9, 0.08, -41.75 - Mz2, s * 6.95, SHIP.yRaised - 0.24, (Mz2 - 41.75) / 2, matPassage);
+      }
       addCollider(s < 0 ? -10 : 6.6, s < 0 ? -6.6 : 10, M, SHIP.yRaised, Mz2 - 0.06, Mz2 + 0.06);
-      [-34.5, -40, -46, -50.5].forEach(z => addInteriorLight(s * (z < -41.7 ? 7.6 : 9.9), SHIP.yRaised - 0.42, z, 0.7, 10, 0xffdfa8));
+      (s < 0 ? [-34.5, -40, -46.4] : [-34.5, -40, -46, -50.5]).forEach(z => addInteriorLight(   // none over the port exit stair
+        s * (z < -41.7 ? 7.6 : 9.9), SHIP.yRaised - 0.42, z, 0.7, 10, 0xffdfa8));
       addZone(s < 0 ? -10.9 : 9.3, s < 0 ? -9.3 : 10.9, P - 0.4, M - 0.3, -31.2, 39.6, `UNDERDECK PASSAGE — ${s < 0 ? 'PORT' : 'STBD'}`, `${tag}甲板下通道 (Underdeck Passage)`, { indoor: 0.9, below: true });
       addZone(s < 0 ? -10.9 : 6.6, s < 0 ? -6.6 : 10.9, M - 0.35, SHIP.yRaised - 0.4, Mz2, -27.2, `FORWARD PASSAGE — ${s < 0 ? 'PORT' : 'STBD'}`, `${tag}前段通道`, { indoor: 0.88, below: true });
     });
@@ -3132,7 +3137,7 @@ IncidentLight directLight;`);
   // Pictures and labels used in the living quarters
   const CAB = {
     tv: [0, 0, 512, 288], laptop: [512, 0, 320, 200], photo0: [832, 0, 192, 128], photo1: [832, 128, 192, 128], photo2: [832, 256, 192, 128], poster0: [0, 288, 200, 280], poster1: [200, 288, 200, 280],
-    calendar: [400, 288, 200, 280], menu: [600, 200, 232, 330], books: [0, 568, 512, 110], board: [512, 530, 320, 220], plan: [0, 678, 512, 250], washer: [832, 384, 192, 48], cross: [832, 432, 96, 96], fragile: [928, 432, 96, 96],
+    calendar: [400, 288, 200, 240], menu: [600, 200, 232, 330], books: [0, 568, 512, 110], board: [512, 530, 320, 220], plan: [0, 678, 512, 250], washer: [832, 384, 192, 48], cross: [832, 432, 96, 96], fragile: [928, 432, 96, 96],
     co2: [832, 528, 192, 96], thermo: [832, 624, 96, 96], sop: [928, 624, 96, 128], tins: [512, 750, 512, 90], rules: [512, 840, 180, 184], rudder: [692, 840, 332, 120], phone: [692, 960, 100, 64], call: [792, 960, 64, 64], whitebrd: [0, 928, 512, 96]
   };
   const cabCanvas = document.createElement('canvas'); cabCanvas.width = cabCanvas.height = 1024;
@@ -3149,7 +3154,7 @@ IncidentLight directLight;`);
     into('photo2', (w, h) => { box(0, 0, w, h, '#b9c7a6'); g.fillStyle = '#a2703f'; g.beginPath(); g.ellipse(100, 84, 44, 26, 0, 0, 7); g.arc(62, 56, 22, 0, 7); g.fill(); g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(54, 52, 3, 0, 7); g.arc(42, 60, 4, 0, 7); g.fill(); });
     into('poster0', (w, h) => { grad(w, 0, 180, '#23496b', '#e7a86c'); grad(w, 160, h, '#1c4a60', '#0e2936'); box(56, 90, 6, 80, '#efe6d2'); g.fillStyle = '#f3ead8'; g.beginPath(); g.moveTo(66, 84); g.lineTo(140, 158); g.lineTo(66, 158); g.fill(); g.fillStyle = '#5b3622'; g.beginPath(); g.moveTo(30, 166); g.lineTo(158, 166); g.lineTo(136, 186); g.lineTo(48, 186); g.fill(); T('FORMOSA', w / 2, 252, 28, '#f3ead8', 'center', 'bold'); });
     into('poster1', (w, h) => { box(0, 0, w, h, '#1d5a3c'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(12, 12, w - 24, h - 70); g.beginPath(); g.arc(w / 2, 110, 34, 0, 7); g.moveTo(12, 110); g.lineTo(w - 12, 110); g.stroke(); T('中華足球聯賽', w / 2, h - 24, 22, '#fff', 'center', 'bold'); });
-    into('calendar', (w, h) => { box(0, 0, w, h, '#fbfaf5'); grad(w, 0, 110, '#79a9cc', '#dfe9d8'); hills(w, 86, 10, '#4c7f57', 1.4); T('12 月  DECEMBER', w / 2, 134, 17, '#9b2320', 'center', 'bold'); for (let i = 0; i < 31; i++) { const c = (i + 2) % 7, r = Math.floor((i + 2) / 7); T(String(i + 1), 22 + c * 26, 162 + r * 24, 14, c ? '#2a3034' : '#b3201c', 'center'); if (i < 23) { g.strokeStyle = '#b3201c'; g.lineWidth = 1; g.beginPath(); g.moveTo(15 + c * 26, 163 + r * 24); g.lineTo(29 + c * 26, 150 + r * 24); g.stroke(); } } });
+    into('calendar', (w, h) => { box(0, 0, w, h, '#fbfaf5'); grad(w, 0, 100, '#79a9cc', '#dfe9d8'); hills(w, 80, 10, '#4c7f57', 1.4); box(0, 104, w, h - 104, '#fbfaf5'); T('12 月  DECEMBER', w / 2, 126, 16, '#9b2320', 'center', 'bold'); for (let i = 0; i < 31; i++) { const c = (i + 2) % 7, r = Math.floor((i + 2) / 7); T(String(i + 1), 22 + c * 26, 150 + r * 20, 14, c ? '#2a3034' : '#b3201c', 'center'); if (i < 23) { g.strokeStyle = '#b3201c'; g.lineWidth = 1; g.beginPath(); g.moveTo(15 + c * 26, 151 + r * 20); g.lineTo(29 + c * 26, 139 + r * 20); g.stroke(); } } });
     into('menu', (w, h) => { box(0, 0, w, h, '#26312c'); g.strokeStyle = '#8a6a44'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10); T('今日菜單', w / 2, 50, 28, '#f4f1e2', 'center', 'bold'); ['早餐　稀飯・煎蛋・饅頭', '午餐　紅燒牛腩', '　　　清炒高麗菜', '　　　紫菜蛋花湯', '晚餐　三杯雞・炒麵', '　　　番茄豆腐', '宵夜　水餃'].forEach((t, i) => T(t, 22, 94 + i * 31, 17, i % 2 ? '#dfe9d2' : '#f6e2a4')); });
     into('books', (w, h) => { box(0, 0, w, h, '#1c1714'); let x = 3, i = 0; const C = ['#7a2e2a', '#2c4f73', '#d8cfb8', '#3f6a4a', '#b8862f', '#43474c', '#8a5a7a', '#e2ded0']; while (x < w - 14) { const a = 13 + Math.floor(rnd() * 20), t = 6 + rnd() * 34; box(x, t, a, h - t, C[(i * 5 + 2) % 8]); box(x + 2, t + 12, a - 4, 4, 'rgba(255,240,200,0.6)'); box(x + a, t, 1, h, '#000'); x += a + 1; i++; } });
     into('board', (w, h) => { box(0, 0, w, h, '#b88b5a'); for (let i = 0; i < 500; i++) box(rnd() * w, rnd() * h, 2, 2, rnd() > 0.5 ? '#8f6638' : '#d7b07e'); g.strokeStyle = '#d5d9dc'; g.lineWidth = 8; g.strokeRect(2, 2, w - 4, h - 4); [[20, 18, 80, 104, '#fff', '休假名單'], [112, 24, 84, 60, '#fdf3a8', '桌球賽'], [208, 16, 92, 120, '#fff', '垃圾分類'], [112, 98, 84, 108, '#e3f0fa', '保全等級 1'], [22, 134, 78, 66, '#ffd9d0', '演習週五'], [210, 148, 88, 54, '#fff', '電話時段']].forEach(([x, y, a, b, c, t]) => { box(x + 2, y + 3, a, b, 'rgba(0,0,0,0.25)'); box(x, y, a, b, c); T(t, x + a / 2, y + 18, 13, '#23292e', 'center', 'bold'); for (let k = 0; k < (b - 30) / 9; k++) box(x + 8, y + 27 + k * 9, a - 16 - rnd() * 18, 2, '#8c969c'); g.fillStyle = '#c0302a'; g.beginPath(); g.arc(x + a / 2, y + 4, 4, 0, 7); g.fill(); }); });
@@ -3326,7 +3331,7 @@ IncidentLight directLight;`);
       }
       // By the door: hooks with a boiler suit, boots, cabin rules, calendar, switch, smoke detector
       { const u = suite ? 1.62 : 1.33, f = frame(X(u), y, zB - 0.052, Math.PI); if (suite || w > 3.1) { f.pic('rules', 0.2, 0.205, 0, 1.55, 0.004); f.box(0.08, 0.08, 0.02, 0, 1.2, 0.01, matLaminate, 0.006); }
-        const g = frame(X(w - 1.78), y, wz + 0.16, d * Math.PI / 2); g.pic('calendar', 0.22, 0.31, 0, 1.6, 0.012);
+        const g = frame(X(w - 1.78), y, wz + 0.16, d * Math.PI / 2); g.pic('calendar', 0.24, 0.288, 0, 1.6, 0.012);
         if (!suite && no % 3 !== 1) { const q = frame(X(w - 1.35), y, wz - 0.035, Math.PI); q.tube([-0.25, 1.86, 0.03], [0.25, 1.86, 0.03], 0.01, matStainless); coverall(q, 0, 1.84, 0.08); boots(q, 0, 0.14); }
         smoke(X(w * 0.5), y + h - 0.05, zF + 2.6); }
     });
@@ -3455,11 +3460,21 @@ IncidentLight directLight;`);
     // Hospital
     props(near(-10.8, -6.6, zf, 60.9), () => {
       const b = frame(-9.6, y, 59.3, Math.PI / 2); b.solid(-1.02, 1.02, -0.46, 0.46, 0.75); [-0.9, 0.9].forEach(a => [-0.38, 0.38].forEach(e => { b.post(0.02, 0.02, 0.5, a, 0.27, e, matStainless, 10); b.ball(0.045, a, 0.045, e, matBlack); })); b.box(2.0, 0.05, 0.86, 0, 0.5, 0, matLaminate, 0.01); b.box(1.95, 0.14, 0.82, 0, 0.6, 0, matBedding, 0.05); b.box(1.2, 0.05, 0.88, -0.28, 0.685, 0, matTowel, 0.022); b.box(0.34, 0.1, 0.56, 0.76, 0.71, 0, matBedding, 0.045); [-1, 1].forEach(s => [0.62, 0.92].forEach(q => b.tube([s * 1.01, q, -0.4], [s * 1.01, q, 0.4], 0.014, matStainless))); [-1, 1].forEach(s => [-0.4, 0.4].forEach(e => b.tube([s * 1.01, 0.5, e], [s * 1.01, 0.92, e], 0.014, matStainless)));
-      const i = frame(-8.85, y, 60.5, 0); i.tube([0, 0.06, 0], [0, 1.9, 0], 0.012, matStainless); for (let k = 0; k < 4; k++) i.tube([0, 0.08, 0], [Math.sin(k * 1.57) * 0.24, 0.03, Math.cos(k * 1.57) * 0.24], 0.012, matStainless); i.tube([-0.12, 1.88, 0], [0.12, 1.88, 0], 0.008, matStainless); i.box(0.12, 0.22, 0.04, 0.1, 1.72, 0, matTowel, 0.02); i.tube([0.1, 1.6, 0], [0.05, 0.95, -0.1], 0.004, matLaminate, 5);
+      const i = frame(-10.35, y, 58.1, 0); i.tube([0, 0.06, 0], [0, 1.9, 0], 0.012, matStainless); for (let k = 0; k < 4; k++) i.tube([0, 0.08, 0], [Math.sin(k * 1.57) * 0.24, 0.03, Math.cos(k * 1.57) * 0.24], 0.012, matStainless); i.tube([-0.12, 1.88, 0], [0.12, 1.88, 0], 0.008, matStainless); i.box(0.12, 0.22, 0.04, 0.1, 1.72, 0, matTowel, 0.02); i.tube([0.1, 1.6, 0], [0.05, 0.95, -0.1], 0.004, matLaminate, 5);
       const c = frame(-8.9, y, zf + 0.26, 0); c.solid(-0.5, 0.5, -0.24, 0.24, 1.8); c.box(1.0, 1.8, 0.46, 0, 0.9, 0, matLaminate, 0.01); [-1, 1].forEach(s => { c.box(0.47, 0.82, 0.014, s * 0.245, 0.5, 0.236, matLaminate, 0.006); c.box(0.42, 0.72, 0.008, s * 0.245, 1.35, 0.234, matGlass, 0.003); c.box(0.014, 0.14, 0.025, s * 0.04, 0.72, 0.25, matStainless, 0.005); }); [1.12, 1.42].forEach(q => { for (let k = 0; k < 9; k++) bottle(c, -0.42 + k * 0.1, q, 0.24 - 0.02, 0.13 + (k % 3) * 0.03, [matLaminate, matCopper, matPipeBlue, matGreenLight][k % 4]); }); c.pic('cross', 0.16, 0.16, 0, 1.92, 0.21);
       const o = frame(-10.3, y, 60.72, Math.PI); o.post(0.11, 0.11, 1.2, 0, 0.62, 0.04, matGreenLight, 20); o.ball(0.11, 0, 1.22, 0.04, matLaminate); o.post(0.03, 0.03, 0.1, 0, 1.36, 0.04, matBrass); o.disc(0.05, 0.03, 0.08, 1.38, 0.08, matCeramic); o.box(0.3, 0.03, 0.05, 0, 0.9, 0.0, matStainless, 0.005);
-      const d = frame(-10.35, y, 57.1, Math.PI / 2); d.box(0.62, 0.36, 0.25, -0.1, 1.55, 0.12, matLaminate, 0.012); d.pic('cross', 0.2, 0.2, -0.1, 1.55, 0.248); d.box(0.8, 0.04, 0.5, 0, 0.82, 0.26, matStainless, 0.01); [-0.36, 0.36].forEach(a => [0.06, 0.46].forEach(e => d.post(0.014, 0.014, 0.8, a, 0.41, e, matStainless, 8))); d.box(0.34, 0.07, 0.22, 0.12, 0.875, 0.25, matStainless, 0.012); d.post(0.05, 0.05, 0.16, -0.24, 0.92, 0.26, matCeramic); d.solid(-0.4, 0.4, 0, 0.5, 0.85);
+      const d = frame(-9.85, y, 57.355, 0); d.box(0.62, 0.36, 0.25, -0.1, 1.55, 0.12, matLaminate, 0.012); d.pic('cross', 0.2, 0.2, -0.1, 1.55, 0.248); d.box(0.8, 0.04, 0.5, 0, 0.82, 0.26, matStainless, 0.01); [-0.36, 0.36].forEach(a => [0.06, 0.46].forEach(e => d.post(0.014, 0.014, 0.8, a, 0.41, e, matStainless, 8))); d.box(0.34, 0.07, 0.22, 0.12, 0.875, 0.25, matStainless, 0.012); d.post(0.05, 0.05, 0.16, -0.24, 0.92, 0.26, matCeramic); d.solid(-0.4, 0.4, 0, 0.5, 0.85);
       makeWashbasin(-6.95, y, 57.2, -Math.PI / 2, 0.7); makeToilet(-7.0, y, 58.6, -Math.PI / 2); makeBox(1.1, 2.0, 0.05, -7.15, y + 1.0, 59.2, matFrostedGlass, { solid: true });
+      makeBox(1.1, 2.0, 0.05, -7.15, y + 1.0, 57.95, matFrostedGlass, { solid: true });
+      // Doctor's desk against the aft bulkhead: drawers, laptop, lamp, medical log, blood-pressure meter, stethoscope
+      const w = frame(-8.2, y, 60.6, Math.PI); w.solid(-0.6, 0.6, -0.28, 0.28, 0.78);
+      w.box(1.2, 0.035, 0.56, 0, 0.75, 0, matWood, 0.012); w.box(0.03, 0.73, 0.52, -0.58, 0.365, 0, matWood, 0.006); w.box(1.1, 0.4, 0.02, 0, 0.5, -0.25, matWood, 0.005);
+      w.box(0.38, 0.72, 0.5, 0.4, 0.37, -0.01, matLaminate, 0.01); [0.61, 0.39, 0.16].forEach(q => { w.box(0.35, 0.2, 0.014, 0.4, q, 0.246, matLaminate, 0.005); w.box(0.11, 0.016, 0.02, 0.4, q + 0.05, 0.262, matStainless, 0.005); });
+      w.box(0.33, 0.016, 0.23, -0.14, 0.776, 0.04, matCast, 0.006); w.box(0.33, 0.22, 0.012, -0.14, 0.89, -0.1, matBlack, 0.006); w.pic('laptop', 0.3, 0.19, -0.14, 0.89, -0.092, 0, matCabScreen);
+      deskLamp(w, -0.48, 0.768, -0.14); mug(w, 0.13, 0.768, -0.12); w.box(0.22, 0.025, 0.3, 0.33, 0.78, 0.06, matPipeBlue, 0.004, 0.12); w.box(0.2, 0.006, 0.27, 0.33, 0.796, 0.06, matPaper, 0.002, 0.12); w.tube([0.36, 0.803, 0.0], [0.4, 0.803, 0.12], 0.004, matBlack, 6);
+      w.box(0.13, 0.07, 0.11, 0.5, 0.8, -0.16, matLaminate, 0.015); w.ring(0.055, 0.007, -0.46, 0.776, 0.12, matBlack, true); w.tube([-0.41, 0.776, 0.14], [-0.33, 0.776, 0.2], 0.006, matBlack, 6); w.post(0.02, 0.02, 0.012, -0.32, 0.776, 0.21, matStainless, 14);
+      w.pic('calendar', 0.3, 0.36, -0.38, 1.55, -0.285); w.box(0.6, 0.025, 0.2, 0.25, 1.4, -0.2, matWood, 0.006); w.pic('books', 0.52, 0.22, 0.25, 1.53, -0.115); w.box(0.52, 0.22, 0.14, 0.25, 1.53, -0.19, matBlack, 0.004);
+      officeChair(frame(-8.33, y, 60.12, 0.25), matSeat); smoke(-8.2, y + h - 0.04, 58.6);
     });
     // Laundry
     props(near(-6.6, -3.2, zf, 59.8), () => {
@@ -3579,7 +3594,9 @@ IncidentLight directLight;`);
   // Poop deck (y +5.0): house x +-6.6, layout follows the POOP DECK plan
   function buildPoopDeck() {
     const y = SHIP.yPoop, h = SHIP.yBoat - 0.16 - y, zF = SHIP.zHouseF, zK = 59.75, zC = SHIP.zHouseA, zR = 64.75, W = matInteriorWall;
-    deckPlate(y, 68.55, zF, matDeck, { holes: [stairHole, { x0: -10.3, x1: -9.2, z0: zF - 0.1, z1: 57.1 }, { x0: 9.2, x1: 10.3, z0: zF - 0.1, z1: 57.1 }] });
+    // The side stairs come up through notches in the forward edge: plate the deck round them
+    deckPlate(y, 68.55, 57.1, matDeck, { holes: [stairHole] }); deckPlate(y, 57.1, zF, matDeck, { x0: -9.2, x1: 9.2 });
+    deckPlate(y, 57.1, zF, matDeck, { x1: -10.3 }); deckPlate(y, 57.1, zF, matDeck, { x0: 10.3 });
     hullColliders(y, y + 1.6, 68.4, zF, 0.14);
     addCollider(-10, 10, y, y + 1.6, 68.35, 68.6);
     [-1, 1].forEach(s => { makeRailing(s * 9.15, zF + 0.1, s * 9.15, 57.1, y, 1.0); makeRailing(s * 6.7, zF + 0.1, s * 9.15, zF + 0.1, y, 1.0); });
