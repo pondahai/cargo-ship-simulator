@@ -1451,7 +1451,7 @@
       for (let k = 0; k < 3; k++) {
         const L = hullLevel(y);
         const a = zAft === null ? L.aft : Math.min(zAft, L.aft);
-        const f = zFwd === null ? L.fwd : Math.max(zFwd, L.fwd);
+        const f = Math.max(zFwd === null ? L.fwd : zFwd, L.fwd + (inside ? inset : 0));   // linings stop short of the stem
         z = a + (f - a) * s;
         y = y0 + (topAt(z) - y0) * (r / rows);
       }
@@ -1503,14 +1503,23 @@
 
   // Transverse plating cut to the hull section
   function hullBulkhead(z, y0, y1, mat, inset = 0.15, th = 0.12, solid = true) {
-    const n = Math.max(2, Math.ceil((y1 - y0) / 0.4)), ys = Array.from({ length: n + 1 }, (_, i) => y0 + (y1 - y0) * i / n);
-    const half = y => Math.max(0.03, hullHB(y, z) - inset), shape = new THREE.Shape();
-    ys.forEach((y, i) => { i ? shape.lineTo(half(y), y) : shape.moveTo(half(y), y); });
-    ys.reverse().forEach(y => shape.lineTo(-half(y), y));
-    shape.closePath();
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false }), mat);
-    m.position.z = z - th / 2; m.receiveShadow = true;
-    shipGroup.add(m);
+    const n = Math.max(2, Math.ceil((y1 - y0) / 0.2)), half = y => hullHB(y, z) - inset;
+    const plate = ys => {
+      const shape = new THREE.Shape();
+      ys.forEach((y, i) => { i ? shape.lineTo(half(y), y) : shape.moveTo(half(y), y); });
+      ys.reverse().forEach(y => shape.lineTo(-half(y), y));
+      shape.closePath();
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: false }), mat);
+      m.position.z = z - th / 2; m.receiveShadow = true;
+      shipGroup.add(m);
+    };
+    // Near the stem the section can be split by the neck above the bulb: plate each part that lies inside the hull
+    let run = [];
+    for (let i = 0; i <= n; i++) {
+      const y = y0 + (y1 - y0) * i / n;
+      if (half(y) > 0.05) run.push(y);
+      if ((half(y) <= 0.05 || i === n) && run.length) { if (run.length > 1) plate(run); run = []; }
+    }
     if (solid) addCollider(-10.9, 10.9, y0, y1, z - th / 2, z + th / 2);
   }
 
@@ -1745,10 +1754,15 @@
     };
     [-1, 1].forEach(s => {
       const za = -60.2, zb = -51.2, y = 5.6;
-      const xa = hullHB(y, za), xb = hullHB(y, zb);
-      const n = label('PACIFIC HORIZON', Math.hypot(zb - za, xb - xa), 1.05, 92);
-      n.position.set(s * ((xa + xb) / 2 + 0.42), y, (za + zb) / 2);
-      n.rotation.y = Math.atan2(s * (zb - za), -(xb - xa));
+      const n = label('PACIFIC HORIZON', 9, 1.05, 92);
+      // Lettering is laid on the flared plating itself
+      n.geometry = new THREE.PlaneGeometry(1, 1, 30, 8);
+      const p = n.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) + 0.5, yy = y + p.getY(i) * 1.05, z = s > 0 ? zb + (za - zb) * u : za + (zb - za) * u;
+        p.setXYZ(i, s * (hullHB(yy, z) + 0.05), yy, z);
+      }
+      n.geometry.computeVertexNormals();
       shipGroup.add(n);
     });
     const sternName = label('PACIFIC HORIZON', 8.4, 1.05, 92);
@@ -1805,7 +1819,7 @@
   // --- 4B. FORECASTLE DECK ---
   function buildForecastle() {
     const y = SHIP.yFcsl, R = SHIP.yRaised;
-    deckPlate(y, -58.1, -68.85, matDeck, { holes: [{ x0: -5.45, x1: -4.45, z0: -62.1, z1: -59.6 }] });
+    deckPlate(y, -58.1, -68.85, matDeck, { inset: 0.06, yHull: y - 0.2, holes: [{ x0: -5.45, x1: -4.45, z0: -62.1, z1: -59.6 }] });
     hullBulkhead(-58.1, R, y - 0.16, matWhiteSteel, 0.12, 0.18, false);
     addCollider(-7.35, 7.35, R, y - 0.45, -58.2, -58.0);
     [-1, 1].forEach(s => {
@@ -2150,7 +2164,7 @@
     dbTank(3, 38.6, 10.8, -1.2, 11.1); dbTank(2, 5.4, -22.2, -1.2, 5.15); dbTank(1, -27.7, -41.4, -1.2, -28.0);
 
     // --- Wing ballast tanks below the under-deck passages ---
-    [-1, 1].forEach(s => [[3, 38.2, 11.4, T + 0.1, 13.0], [2, 5.0, -21.8, T + 0.1, 4.2], [1, -22.9, -32.6, -3.0, -24.0]].forEach(([num, za, zf, y0, mz]) => {
+    [-1, 1].forEach(s => [[3, 29.6, 11.4, T + 0.1, 13.0], [2, 5.0, -21.8, T + 0.1, 4.2], [1, -22.9, -28.9, -3.0, -24.0]].forEach(([num, za, zf, y0, mz]) => {
       const y1 = -0.75, xi = 9.36, xo = 10.7, xm = s * (xi + xo) / 2, zm = (za + zf) / 2, len = za - zf, h = y1 - y0;
       makeBox(xo - xi, 0.08, len, xm, y0 - 0.04, zm, matTank, { walkable: true });
       makeBox(xo - xi, 0.06, len, xm, y1, zm, matTank);
@@ -2267,7 +2281,7 @@
     [44.6, 45.8].forEach(z => { cyl(0.32, 0.38, 0.7, 4.1, F + 0.5, z, matChrome); makeBox(0.7, 0.2, 0.7, 4.1, F + 0.1, z, matDarkSteel); addCollider(3.7, 4.5, F, F + 1.0, z - 0.4, z + 0.4); });
     makeSign('HFO / LO SEPARATORS 分油機', 3.7, F + 1.5, 45.2, -Math.PI / 2);
     // Colour-coded mains
-    [[-0.2, matPipeBlue], [-0.65, matPipeYellow], [-1.1, matPipeRed]].forEach(([dy, m]) => [-1, 1].forEach(s => cyl(0.1, 0.1, 11, s * (hullHB(P - 1, 45.5) - 0.9), P - 0.45 + dy, 45.6, m, 'z', 10)));
+    [[-0.2, matPipeBlue], [-0.65, matPipeYellow], [-1.1, matPipeRed]].forEach(([dy, m]) => [-1, 1].forEach(s => cyl(0.1, 0.1, 9, s * (hullHB(P - 1, 45.5) - 1.0), P - 0.45 + dy, 44.6, m, 'z', 10)));
 
     // --- Engine control room (port side of the platform; position inferred) ---
     const ex0 = -8.6, ex1 = -3.5, ez0 = 45.6, ez1 = 53.6, h = 2.5, matW = matInteriorWall;
@@ -2319,9 +2333,9 @@
     addZone(-10, 10, P - 0.3, M - 0.4, zA, 61, 'AFT FLAT — 2ND DECK', '船尾平台（艉軸艙上方）', on);
     const yA = -3.2;
     [56.5, 57.5, 58.4].forEach((z, i) => { const w = Math.max(0.55, hullHB(yA + 0.1, z) - 0.2); makeBox(w * 2, 0.08, 1.0, 0, yA - 0.04, z, matTank, { walkable: true }); });
-    shellStrip({ y0: yA, y1: P - 0.15, zAft: 58.9, zFwd: 56.0, rows: 5, mat: matTank, inset: 0.14, inside: true, cols: 6 });
+    shellStrip({ y0: yA, y1: P - 0.15, zAft: 58.9, zFwd: 56.0, rows: 10, mat: matTank, inset: 0.28, inside: true, cols: 8 });
     hullColliders(yA, P - 0.2, 58.9, 56.0, 0.18, [-1, 1], yA + 0.3);
-    [56.0, 58.9].forEach(z => hullBulkhead(z, yA, P - 0.16, matTank, 0.1));
+    [56.0, 58.9].forEach(z => hullBulkhead(z, yA, P - 0.16, matTank, 0.16));
     cyl(0.4, 0.4, 2.9, 0, yA - 0.35, 57.45, matDarkSteel, 'z', 18);
     makeBoltedManhole(-1.0, P + 0.01, 57.0, 'y', { label: '船尾尖艙 (Aft Peak)', pos: [0, yA, 57.0], yaw: Math.PI });
     makeVerticalExitLadder(-0.6, yA, P - 0.1, 56.2, 'z', '攀爬直梯返回 船尾平台', [-1.0, P, 58.0], Math.PI);
@@ -2373,7 +2387,7 @@
       shellStrip({ y0: M - 0.05, y1: SHIP.yRaised - 0.1, zAft: -27.2, zFwd: Mz2, rows: 3, mat: new THREE.MeshStandardMaterial({ color: 0x3d4850, roughness: 0.7, metalness: 0.4, side: THREE.DoubleSide }), inset: 0.2, inside: true, sides: [s], cols: 20 });
       hullColliders(M, SHIP.yRaised, -27.2, Mz2, 0.28, [s], M + 0.2);
       hullColliders(P, M, -27.2, -31.1, 0.24, [s], P + 0.4);
-      const strip = (za, zb, xin) => { const n = Math.ceil((za - zb) / 1.5), d = (za - zb) / n; for (let i = 0; i < n; i++) { const z = za - d * (i + 0.5), xx = hullHB(M, z) - 0.2; makeBox(xx - xin, 0.1, d + 0.01, s * (xx + xin) / 2, M - 0.05, z, matGrate, { walkable: true }); } };
+      const strip = (za, zb, xin) => { const n = Math.ceil((za - zb) / 0.7), d = (za - zb) / n; for (let i = 0; i < n; i++) { const z = za - d * (i + 0.5), xx = hullHB(M - 0.1, z - d / 2) - 0.06; makeBox(xx - xin, 0.1, d + 0.01, s * (xx + xin) / 2, M - 0.05, z, matGrate, { walkable: true }); } };
       strip(Mz1, -41.7, xi); strip(-41.7, Mz2, 6.75);
       for (let i = 0; i < 7; i++) { const d = (SHIP.yRaised - 0.16 - M) / 7, ya = M + d * i, w = hullHB(ya, Mz2) - 0.15; makeBox(w - 6.7, d, 0.12, s * (w + 6.7) / 2, ya + d / 2, Mz2, matDarkSteel); }
       addCollider(s < 0 ? -10 : 6.6, s < 0 ? -6.6 : 10, M, SHIP.yRaised, Mz2 - 0.06, Mz2 + 0.06);
@@ -2395,11 +2409,11 @@
     const S = SHIP.yStore, T = -3.15, top = SHIP.yFcsl - 0.16;
     const matBow = new THREE.MeshStandardMaterial({ color: 0x9aa5ab, roughness: 0.75, metalness: 0.2, side: THREE.DoubleSide });
     const zA = -58.16, zF = -66.2;
-    shellStrip({ y0: S - 0.05, y1: top, zAft: zA, zFwd: zF, rows: 5, mat: matBow, inset: 0.2, inside: true, cols: 20 });
+    shellStrip({ y0: S - 0.05, y1: top, zAft: zA, zFwd: zF, rows: 12, mat: matBow, inset: 0.3, inside: true, cols: 24 });
     hullColliders(S, 5.5, zA, zF, 0.28, [-1, 1], S + 0.15);
-    [zA, zF].forEach(z => { hullBulkhead(z, S, top, matBow, 0.12, 0.12, false); addCollider(-9.5, 9.5, S, 5.5, z - 0.06, z + 0.06); });
+    [zA, zF].forEach(z => { hullBulkhead(z, S, top, matBow, 0.18, 0.12, false); addCollider(-9.5, 9.5, S, 5.5, z - 0.06, z + 0.06); });
     const hole = { x0: -2.12, x1: -0.98, z0: -60.2, z1: -58.3 };
-    deckPlate(S, zA, zF, matGrate, { inset: 0.2, uvScale: 0.4, holes: [hole] });
+    deckPlate(S, zA, zF, matGrate, { inset: 0.2, uvScale: 0.4, yHull: S - 0.15, holes: [hole] });
     [[hole.x0, hole.z0, hole.x0, hole.z1], [hole.x0, hole.z1, hole.x1, hole.z1], [hole.x1, hole.z0, hole.x1, hole.z1]].forEach(r => makeRailing(...r, S, 1.0, matSafetyYellow));
     // Three flights down to the thruster room
     const lv = [S, S - 2.45, S - 4.6, T];
@@ -2411,9 +2425,9 @@
     makeRailing(0.05, -57.25, 0.05, -58.45, lv[1], 1.0, matSafetyYellow); makeRailing(-2.05, -57.25, 0.05, -57.25, lv[1], 1.0, matSafetyYellow); makeRailing(-2.05, -57.25, -2.05, -58.45, lv[1], 1.0, matSafetyYellow); makeRailing(0.05, -59.5, 0.05, -60.4, lv[2], 1.0, matSafetyYellow);
     // Thruster room between hold 1 and the collision bulkhead (no opening forward)
     const tz0 = -60.45, tz1 = -56.4;
-    shellStrip({ y0: T - 0.05, y1: S - 0.15, zAft: tz1, zFwd: tz0, rows: 7, mat: matBow, inset: 0.16, inside: true, cols: 8 });
+    shellStrip({ y0: T - 0.05, y1: S - 0.15, zAft: tz1, zFwd: tz0, rows: 16, mat: matBow, inset: 0.28, inside: true, cols: 14 });
     hullColliders(T, S - 0.3, tz1, tz0, 0.22, [-1, 1], T + 0.3);
-    [tz0, tz1].forEach(z => hullBulkhead(z, T, S - 0.12, matBow, 0.1));
+    [tz0, tz1].forEach(z => hullBulkhead(z, T, S - 0.12, matBow, 0.16));
     deckPlate(T, tz1, tz0, matGrate, { inset: 0.18, uvScale: 0.4, yHull: T + 0.1 });
     cyl(0.62, 0.72, 0.5, 1.2, T + 0.25, -58.3, matDarkSteel, 'y', 22); cyl(0.48, 0.5, 1.7, 1.2, T + 1.3, -58.3, matPipeBlue, 'y', 22); cyl(0.36, 0.48, 0.25, 1.2, T + 2.25, -58.3, matSafetyYellow, 'y', 22);
     addCollider(0.55, 1.85, T, T + 2.4, -58.95, -57.65);
@@ -2429,11 +2443,11 @@
     addZone(-9.5, 9.5, S - 0.6, SHIP.yFcsl - 0.4, zF, zA, 'BOW — FORECASTLE STORE', '船首儲藏室 (Forecastle Store)', { indoor: 0.85 });
     // Fore peak: entered only from above, as a collision bulkhead may not have a manhole below deck
     const fz0 = -65.2, fz1 = -60.6, fy = -2.2, ft = S - 0.2;
-    shellStrip({ y0: fy, y1: ft, zAft: fz1, zFwd: fz0, rows: 7, mat: matTank, inset: 0.12, inside: true, cols: 10 });
-    deckPlate(fy, fz1, fz0, matTank, { inset: 0.12, yHull: fy + 0.1 });
+    shellStrip({ y0: fy, y1: ft, zAft: fz1, zFwd: fz0, rows: 18, mat: matTank, inset: 0.28, inside: true, cols: 20 });
+    deckPlate(fy, fz1, fz0, matTank, { inset: 0.2, yHull: fy + 0.1 });
     hullColliders(fy, ft, fz1, fz0, 0.2, [-1, 1], fy + 1.0);
-    [fz0, fz1].forEach(z => hullBulkhead(z, fy, ft, matTank, 0.03));
-    [-0.1, 1.7].forEach(y => [-62, -63.6].forEach(z => makeBox(hullHB(y, z) * 2 - 0.3, 0.18, 0.2, 0, y, z, matDarkSteel)));
+    [fz0, fz1].forEach(z => hullBulkhead(z, fy, ft, matTank, 0.16));
+    [-0.1, 1.7].forEach(y => [-62, -63.6].forEach(z => { const w = Math.min(hullHB(y - 0.09, z - 0.1), hullHB(y + 0.09, z - 0.1)) * 2 - 0.5; if (w > 0.3) makeBox(w, 0.18, 0.2, 0, y, z, matDarkSteel); }));
     makeBoltedManhole(0, S + 0.01, -61.6, 'y', { label: '船首尖艙 (Fore Peak Tank)', pos: [0, fy, -62.0], yaw: 0 });
     makeVerticalExitLadder(0.6, fy, ft, -60.85, 'z', '攀爬直梯返回 船首儲藏室', [0, S, -60.9], 0);
     addZone(-4, 4, fy - 0.5, S - 0.9, fz0, fz1, 'FORE PEAK TANK', '船首尖艙（防撞艙壁前／無照明密閉空間）', { dark: () => true });
@@ -4459,6 +4473,8 @@
     drawGABlueprint();
   }
 
+  // Plating is visible from inside too, so no joint can show the sea through the ship
+  [matHullDark, matHullRed].forEach(m => { m.side = THREE.DoubleSide; m.shadowSide = THREE.BackSide; });
   if (urlParams.get('debug') === '1') window.__sim = { THREE, animatedDoors, player, colliders, floors, ramps, interactables, zones, findZone, getSupportY, resolveHorizontalCollisions, foldingHatches, animatedLadders, hullHB, scene, camera, renderer, shipGroup, keys, interiorLights, TELEPORTS, SHIP };
   animate();
 })();
