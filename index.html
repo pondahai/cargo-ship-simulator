@@ -1343,7 +1343,7 @@ IncidentLight directLight;`);
         const y0 = yStart + (yEnd - yStart) * t0;
         const y1 = yStart + (yEnd - yStart) * t1;
         addCollider(
-          rx - 0.05, rx + 0.05,
+          Math.min(rx + Math.sign(ox) * 0.07, rx + Math.sign(ox) * 0.12), Math.max(rx + Math.sign(ox) * 0.07, rx + Math.sign(ox) * 0.12),   // just outside the rail, so the lane is wide enough for the body
           Math.min(y0, y1), Math.max(y0, y1) + 1.15,
           Math.min(z0, z1), Math.max(z0, z1)
         );
@@ -1883,8 +1883,8 @@ IncidentLight directLight;`);
   function buildHull() {
     const M = SHIP.yMain;
     // Outer shell: antifouling to just above the waterline, topsides above
-    shellStrip({ y0: SHIP.yKeel, y1: 0.46, rows: 22, mat: matHullRed, capAft: true, cols: 110 });
-    shellStrip({ y0: 0.46, y1: M, rows: 5, mat: matHullDark, capAft: true, cols: 110 });
+    shellStrip({ y0: SHIP.yKeel, y1: 0.46, rows: 22, mat: matHullRed, capAft: true, cols: 110 }).userData.cast = true;   // keeps the sun out of the rooms below the main deck
+    shellStrip({ y0: 0.46, y1: M, rows: 5, mat: matHullDark, capAft: true, cols: 110 }).userData.cast = true;
     // Flat of bottom
     {
       const pos = [], idx = [], L = HULL_LINES[0], n = 60;
@@ -2911,10 +2911,21 @@ IncidentLight directLight;`);
     addZone(-10.9, 10.9, F - 0.5, P - 0.3, zF, zA, 'ENGINE ROOM — FLOOR', '主機艙底層 (Main Engine Floor)', on);
 
     // --- Aft flat between the casing stair and the engine room, plus aft peak ---
-    shellStrip({ y0: P - 0.1, y1: M - 0.1, zAft: 61.0, zFwd: zA, rows: 4, mat: matLining, inset: 0.2, inside: true, cols: 8 });
+    const matAft = matLining.clone(); matAft.envMapIntensity = 0.04;   // closed space: no sky in the plating
+    shellStrip({ y0: P - 0.1, y1: M - 0.1, zAft: 61.0, zFwd: zA, rows: 22, mat: matAft, inset: 0.2, inside: true, cols: 20 });
     deckPlate(P, 60.95, zA, matGrate, { inset: 0.22, uvScale: 0.4 });
-    hullColliders(P, M, 60.95, zA, 0.35, [-1, 1], P - 0.25);
-    for (let i = 0; i < 7; i++) { const d = 2.6 / 7, ya = P + d * i, w = Math.min(hullHB(ya, 61.0), hullHB(ya + d, 61.0)) - 0.15; if (w > 3.6) { makeBox(2.35 + w, d, 0.14, (2.35 - w) / 2, ya + d / 2, 61.0, matLining); makeBox(w - 3.45, d, 0.14, (w + 3.45) / 2, ya + d / 2, 61.0, matLining); } }
+    hullColliders(P, M, 60.95, zA, 0.35, [-1, 1], P);
+    { // Aft bulkhead cut to the hull section, with the opening for the casing stair, and the plated trunk round that stair
+      const plate = (pts, th, ry, x, y, z) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), { depth: th, bevelEnabled: false }), t = matLining.userData.tile || 1, u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / t, u.getY(i) / t); const m = new THREE.Mesh(g, matLining); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; shipGroup.add(m); };
+      const ys = Array.from({ length: 28 }, (_, i) => P - 0.1 + (M - P) * i / 27), half = v => hullHB(v, 61.0) - 0.1;
+      plate([[2.35, P - 0.1], [2.35, M - 0.1], ...ys.slice().reverse().map(v => [-half(v), v])], 0.14, 0, 0, 0, 60.93);
+      plate([[3.45, M - 0.1], [3.45, P - 0.1], ...ys.map(v => [Math.max(3.46, half(v)), v])], 0.14, 0, 0, 0, 60.93);
+      const zt = 63.42, sl = (M - P) / 2.35, low = P - 0.04, zk = 60.95 + 0.26 / sl, side = [[60.95, low], [zk, low], [zt, M - 0.3], [zt, M - 0.02], [60.95, M - 0.02]];
+      plate(side, 0.04, -Math.PI / 2, 2.35, 0, 0); plate(side, 0.04, -Math.PI / 2, 3.49, 0, 0);
+      makeBox(1.14, 0.03, zk - 60.95 + 0.1, 2.9, low - 0.01, (60.95 + zk) / 2, matChequer);
+      const L = Math.hypot(zt - zk, M - 0.3 - low), k = makeBox(1.14, 0.03, L, 2.9, (low + M - 0.3) / 2, (zk + zt) / 2, matLining); k.rotation.x = -Math.atan2(M - 0.3 - low, zt - zk);
+      makeBox(1.14, 0.32, 0.03, 2.9, M - 0.16, zt, matLining);
+    }
     addCollider(-10, 2.35, P, M, 60.95, 61.1); addCollider(3.45, 10, P, M, 60.95, 61.1);
     addInteriorLight(0.6, M - 0.35, 58.4, 0.85, 10, 0xffe6b3);
     addZone(-10, 10, P - 0.3, M - 0.4, zA, 61, 'AFT FLAT — 2ND DECK', '船尾平台（艉軸艙上方）', on);
@@ -3056,7 +3067,7 @@ IncidentLight directLight;`);
     const tz0 = -60.45, tz1 = -56.4;
     shellStrip({ y0: T - 0.05, y1: S - 0.15, zAft: tz1, zFwd: tz0, rows: 16, mat: matBow, inset: 0.28, inside: true, cols: 14 });
     hullColliders(T, S - 0.3, tz1, tz0, 0.22, [-1, 1], T + 0.3);
-    [tz0, tz1].forEach(z => hullBulkhead(z, T, S - 0.12, matBow, 0.16));
+    [tz0, tz1].forEach(z => { hullBulkhead(z, T, S - 0.12, matBow, 0.16, 0.12, false); addCollider(-10.9, 10.9, T, S - 0.4, z - 0.06, z + 0.06); });   // stops short of the deck so the top step of the stair is free
     deckPlate(T, tz1, tz0, matChequer, { inset: 0.18, uvScale: 1, yHull: T + 0.1 });
     addCollider(0.55, 1.85, T, T + 2.4, -58.95, -57.65); addCollider(1.27, 1.73, T, T + 1.8, -60.3, -59.5);
     props({ x0: -9, x1: 9, y0: T - 1, y1: S + 1.5, z0: -64, z1: -55 }, () => {
