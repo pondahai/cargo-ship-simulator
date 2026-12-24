@@ -2650,7 +2650,14 @@ IncidentLight directLight;`);
     }
     cyl(0.085, 0.085, 1.8, x + 0.44, y0 + 1.18, z - 0.62, matLagging, 'z', 14); rod([x - 0.4, y0 + 0.99, z - 1.5], [x - 0.4, y0 + 0.99, z + 0.24], 0.018, matStainless, 8);
     cyl(0.17, 0.15, 0.22, x + 0.44, y0 + 1.2, z + 0.42, matCast, 'z', 20); cyl(0.2, 0.2, 0.14, x + 0.44, y0 + 1.2, z + 0.62, matBlack, 'z', 20);
-    pipeRun([[x + 0.44, y0 + 1.3, z + 0.36], [x + 0.44, y0 + 2.9, z + 0.36], [x + 0.44, y0 + 2.9, z - 1.0], [x + 0.44, y0 + 4.6, z - 1.0]], 0.13, matLagging, { flange: 1.2 });
+    { // Exhaust: up the forward bulkhead, aft under the main deck beside the main trunk, then up behind the silencer to the funnel
+      const xr = n === 1 ? x + 0.44 : -5.45, zr = 40.0, yh = 1.6, xt = n === 1 ? -0.75 : -1.35, zt = n === 1 ? zr : 40.6;
+      pipeRun([[x + 0.44, y0 + 1.3, z + 0.36], [x + 0.44, y0 + 2.9, z + 0.36], [xr, y0 + 2.9, zr], [xr, yh, zr], ...(n === 1 ? [] : [[xr, yh, zt]]), [xt, yh, zt], [xt, yh, 63.86], [xt, SHIP.yPoop - 0.1, 63.86]], 0.13, matLagging, { flange: 1.2 });
+      cyl(0.24, 0.24, 0.05, xr, SHIP.yFlat + 0.02, zr, matCast, 'y', 20); cyl(0.24, 0.24, 0.05, xt, SHIP.yMain + 0.02, 63.86, matCast, 'y', 20);
+      [55.60, 55.88, 60.82].forEach(q => cyl(0.24, 0.24, 0.05, xt, yh, q, matCast, 'z', 20));
+      addCollider(xr - 0.16, xr + 0.16, SHIP.yFlat, SHIP.yMain - 0.2, zr - 0.3, zr + 0.16); addCollider(xt - 0.16, xt + 0.16, SHIP.yMain, SHIP.yPoop - 0.2, 63.7, 64.02);
+      if (n === 1) for (let q = 42.2; q < 60; q += 2.45) { [-1.6, -0.5].forEach(o => rod([o, 1.44, q], [o, SHIP.yMain - 0.18, q], 0.012, matDarkSteel, 6)); makeBox(1.16, 0.04, 0.06, -1.05, 1.44, q, matDarkSteel); }
+    }
     cyl(0.3, 0.3, 0.16, x, y0 + 0.72, z + 0.42, matCast, 'z', 22);
     cyl(0.46, 0.46, 1.0, x, y0 + 0.76, z + 1.02, matPipeBlue, 'z', 28); [0.56, 0.8, 1.24, 1.48].forEach(o => cyl(0.485, 0.485, 0.04, x, y0 + 0.76, z + o, matPipeBlue, 'z', 28)); rbox(0.5, 0.28, 0.7, x, y0 + 1.27, z + 1.0, matPipeBlue, 0.02);
     for (let i = 0; i < 6; i++) { rbox(0.012, 0.14, 0.07, x + 0.255, y0 + 1.27, z + 0.76 + i * 0.095, matBlack, 0.003); rbox(0.012, 0.14, 0.07, x - 0.255, y0 + 1.27, z + 0.76 + i * 0.095, matBlack, 0.003); }
@@ -2721,11 +2728,12 @@ IncidentLight directLight;`);
     // Duplex lubricating-oil filter on the starboard side of the bed
     [0, 0.42].forEach(o => { cyl(0.16, 0.16, 0.55, 1.62, F + 0.62, zE0 + 1.0 + o, matPipeYellow, 'y', 20); put(new THREE.SphereGeometry(0.16, 18, 8), matPipeYellow, 1.62, F + 0.9, zE0 + 1.0 + o); cyl(0.2, 0.2, 0.03, 1.62, F + 0.86, zE0 + 1.0 + o, matCast, 'y', 20); }); rod([1.62, F + 0.5, zE0 + 0.9], [1.62, F + 0.5, zE0 + 1.52], 0.06, matCast, 12); cyl(0.03, 0.04, 0.35, 1.62, F + 0.17, zE0 + 1.0, matDarkSteel); cyl(0.03, 0.04, 0.35, 1.62, F + 0.17, zE0 + 1.42, matDarkSteel); addCollider(1.42, 1.84, F, F + 1.1, zE0 + 0.8, zE0 + 1.62);
     // Exhaust trunk to the funnel casing, clad in lengths with bands
-    [[[0, 0.1, zE1 + 0.6], [0, 1.62, 52.3]], [[0, 1.62, 52.3], [0, 1.62, 55.6]]].forEach(([a, b]) => {
+    [[[0, 0.1, zE1 + 0.6], [0, 1.62, 52.3]], [[0, 1.62, 52.3], [0, 1.62, 62.2]], [[0, 1.62, 62.2], [-0.7, 2.3, 62.6]]].forEach(([a, b]) => {   // on under the main deck, through both bulkheads, up to the silencer in the casing
       rod(a, b, 0.36, matLagging, 28); const va = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(va), n = Math.round(d.length() / 0.75), u = d.clone().normalize();
       for (let i = 0; i <= n; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.372, 0.372, 0.045, 28), matCast); m.position.copy(va).addScaledVector(d, i / n); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u); shipGroup.add(m); }
-    }); put(new THREE.SphereGeometry(0.37, 24, 16), matLagging, 0, 1.62, 52.3); put(new THREE.SphereGeometry(0.37, 24, 16), matLagging, 0, 0.1, zE1 + 0.6);
-    [53.4, 55.0].forEach(z => { rod([-0.42, 1.24, z], [-0.42, SHIP.yMain - 0.18, z], 0.014, matDarkSteel, 6); rod([0.42, 1.24, z], [0.42, SHIP.yMain - 0.18, z], 0.014, matDarkSteel, 6); makeBox(0.9, 0.05, 0.08, 0, 1.24, z, matDarkSteel); });
+    }); put(new THREE.SphereGeometry(0.37, 24, 16), matLagging, 0, 1.62, 52.3); put(new THREE.SphereGeometry(0.37, 24, 16), matLagging, 0, 0.1, zE1 + 0.6); put(new THREE.SphereGeometry(0.37, 24, 16), matLagging, 0, 1.62, 62.2);
+    [55.60, 55.88, 60.82].forEach(z => { cyl(0.5, 0.5, 0.05, 0, 1.62, z, matCast, 'z', 32); for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6 + 0.26; cyl(0.018, 0.018, 0.08, Math.cos(t) * 0.44, 1.62 + Math.sin(t) * 0.44, z, matDarkSteel, 'z', 6); } });   // bulkhead penetrations
+    [53.4, 55.0, 57.0, 59.2].forEach(z => { rod([-0.42, 1.24, z], [-0.42, SHIP.yMain - 0.18, z], 0.014, matDarkSteel, 6); rod([0.42, 1.24, z], [0.42, SHIP.yMain - 0.18, z], 0.014, matDarkSteel, 6); makeBox(0.9, 0.05, 0.08, 0, 1.24, z, matDarkSteel); });
     atlas('ears', 0.3, 0.3, 1.153, -2.75, 46.0, 0, Math.PI / 2);
     makeSign('MAIN ENGINE 12V / 6,000 kW', 1.16, -4.45, 47.7, Math.PI / 2, '#133a2a', '#ffffff');
   }
@@ -2902,7 +2910,7 @@ IncidentLight directLight;`);
     makeSign('WORKSHOP 機艙工作間', 4.7, P + 2.1, 55.6, Math.PI);
 
     [[-4.6, 41.8], [3.6, 42.6], [2.6, 48], [-2.4, 48], [2.2, 53]].forEach(([x, z]) => addInteriorLight(x, P - 0.35, z, 0.85, 13, 0xffedcf));
-    [[3.8, 48], [-3.0, 41.2], [6.6, 53.5], [0, 54.4]].forEach(([x, z]) => addInteriorLight(x, M - 0.3, z, 0.8, 13, 0xffedcf));
+    [[3.8, 48], [-3.0, 41.2], [6.6, 53.5], [1.1, 54.4]].forEach(([x, z]) => addInteriorLight(x, M - 0.3, z, 0.8, 13, 0xffedcf));
     addInteriorLight(-6.2, P + 2.42, 48.2, 0.8, 9, 0xd8f0ff); addInteriorLight(-6.2, P + 2.42, 52.0, 0.8, 9, 0xd8f0ff);
     const on = { indoor: 0.92, below: true };
     addZone(ex0, ex1, P - 0.3, M, ez0, ez1, 'ENGINE ROOM — PLATFORM', '機艙控制室 (Engine Control Room)', on);
@@ -2927,7 +2935,7 @@ IncidentLight directLight;`);
       makeBox(1.14, 0.32, 0.03, 2.9, M - 0.16, zt, matLining);
     }
     addCollider(-10, 2.35, P, M, 60.95, 61.1); addCollider(3.45, 10, P, M, 60.95, 61.1);
-    addInteriorLight(0.6, M - 0.35, 58.4, 0.85, 10, 0xffe6b3);
+    addInteriorLight(1.3, M - 0.35, 58.4, 0.85, 10, 0xffe6b3);
     addZone(-10, 10, P - 0.3, M - 0.4, zA, 61, 'AFT FLAT — 2ND DECK', '船尾平台（艉軸艙上方）', on);
     const yA = -3.2;
     [56.5, 57.5, 58.4].forEach((z, i) => { const w = Math.max(0.55, hullHB(yA + 0.1, z) - 0.2); makeBox(w * 2, 0.08, 1.0, 0, yA - 0.04, z, matTank, { walkable: true }); });
@@ -3581,7 +3589,7 @@ IncidentLight directLight;`);
     fitMainDeck(y, h);
     makeSign('MESS ROOM 餐廳', -1.2, y + 2.32, zK + 0.07, 0); makeSign('GALLEY 廚房', 4.6, y + 2.32, zK + 0.07, 0); makeSign('LAUNDRY 洗衣間', -5.6, y + 2.32, zK + 0.07, 0);
     makeSign('CREW LOUNGE 交誼廳', 6.36, y + 2.32, 60.38, -Math.PI / 2); makeSign('✚ HOSPITAL 醫務室', -6.5, y + 2.32, 60.38, Math.PI / 2, '#7f1d1d', '#ffffff'); makeSign('COLD ROOMS 冷凍／冷藏庫', 8.12, y + 2.18, 63.2, -Math.PI / 2, '#0b3c5d', '#80deea');
-    [[-8.2, 58], [-4.9, 57.8], [0, 57.8], [4.7, 57.8], [8.2, 58.5], [-1.0, 60.38], [4.4, 60.38], [-9, 63.5], [-0.8, 64.0], [4.3, 63.2], [7.6, 64.8], [-5, 67], [4, 67.8]].forEach(([x, z]) => addInteriorLight(x, y + h - 0.12, z, 0.75, 8));
+    [[-8.2, 58], [-4.9, 57.8], [0, 57.8], [4.7, 57.8], [8.2, 58.5], [-1.0, 60.38], [4.4, 60.38], [-9, 63.5], [0.9, 63.9], [4.3, 63.2], [7.6, 64.8], [-5, 67], [4, 67.8]].forEach(([x, z]) => addInteriorLight(x, y + h - 0.12, z, 0.75, 8));
     const o = { indoor: 0.72 }, D = 'MAIN DECK — ACCOMMODATION', a = y - 0.3, b = SHIP.yPoop - 0.4;
     addZone(-11, -6.6, a, b, zF, zC, D, '醫務室 (Hospital)', o); addZone(-6.6, -3.2, a, b, zF, zK, D, '洗衣間 (Laundry)', o);
     addZone(-3.2, 3.1, a, b, zF, zK, D, '餐廳 (Mess Room)', o); addZone(3.1, 6.45, a, b, zF, zK, D, '廚房 (Galley)', o);
