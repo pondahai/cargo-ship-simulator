@@ -244,8 +244,9 @@
   // uDark: sealed boxes (closed cargo holds) that no lamp, sky or sun reaches; only the flashlight does, so a hold is
   //        just as black seen from its doorway as from inside.
   // uRoom: the rooms nearest the player; they get less sky light and soft contact shading where walls, floor and ceiling meet.
-  //        Room boxes reach through the plating, so the outer hull and the sea define OPEN_AIR and ignore them.
-  const DARK_N = 6, ROOM_N = 8;
+  //        Room and hold boxes reach through the plating, so the outer hull and the sea define OPEN_AIR and ignore them;
+  //        only the last dark box, which is on while the player stands in an unlit tank, still applies.
+  const DARK_N = 7, ROOM_N = 8;   // six hold boxes, plus the last slot for the tank the player stands in
   const uDark = new Float32Array(DARK_N * 8), uRoom = new Float32Array(ROOM_N * 8);
   {
     const C = THREE.ShaderChunk;
@@ -255,7 +256,12 @@ uniform vec4 uRoom[ ${ROOM_N * 2} ];
 float shLit, shSky, shAO;
 void shipEnclosure( vec3 p, vec3 n ) {
 	shLit = 1.0; shSky = 1.0; shAO = 1.0;
-	for ( int i = 0; i < ${DARK_N}; i ++ ) {
+	#ifdef OPEN_AIR
+	const int firstDark = ${DARK_N - 1};
+	#else
+	const int firstDark = 0;
+	#endif
+	for ( int i = firstDark; i < ${DARK_N}; i ++ ) {
 		vec4 a = uDark[ i * 2 ]; vec3 b = uDark[ i * 2 + 1 ].xyz;
 		if ( all( greaterThan( p, a.xyz ) ) && all( lessThan( p, b ) ) ) shLit = min( shLit, a.w );
 	}
